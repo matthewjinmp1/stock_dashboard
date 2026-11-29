@@ -17,6 +17,9 @@ from urllib.parse import urlparse, parse_qs
 import cache_store
 import statements
 from formatters import format_3sig, format_money, format_percent, parse_abbrev_to_raw, parse_money_to_raw
+from pathlib import Path as _UiPrefsPath
+import ui_prefs
+_UI_PREFS_PATH = _UiPrefsPath(__file__).resolve().parent / 'ui_prefs.json'
 
 try:
     import yfinance as yf
@@ -741,6 +744,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
         super().__init__(*args, directory="public", **kwargs)
 
     def do_GET(self):
+        if ui_prefs.handle_get(self, _UI_PREFS_PATH):
+            return
         if self.path == '/api/preferences/starred-accounts':
             preferences = load_preferences()
             self._send_response(200, {
@@ -757,6 +762,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
             super().do_GET()
 
     def do_POST(self):
+        if ui_prefs.handle_post(self, _UI_PREFS_PATH):
+            return
         if self.path != '/api/preferences/starred-accounts':
             self._send_response(404, {"error": "Not found"})
             return
