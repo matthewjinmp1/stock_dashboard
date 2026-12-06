@@ -29,6 +29,8 @@
         beta: 'Beta',
         shortFloat: 'Short % Shares Outstanding',
         priceSales: 'Price / Sales',
+        priceCySales: 'CY Price / Sales',
+        priceNySales: 'NY Price / Sales',
         priceGrossProfit: 'Price / Gross Profit',
         ev_adj_ebit: 'Adjusted PE',
         ev_cy_ebit: 'CY Adjusted PE',

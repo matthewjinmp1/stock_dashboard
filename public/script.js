@@ -602,8 +602,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 metric('NY Adjusted PE', val('ev_ny_ebit'), 'ev_ny'),
             ]) },
             { tab: 'valuation', html: metricGroup('Sales Multiples', [
-                metric('Price / Sales', val('priceSales'), 'price_sales'),
-                metric('Price / Gross Profit', val('priceGrossProfit'), 'price_gross_profit'),
+                metric('P/S', val('priceSales'), 'price_sales'),
+                metric('CY P/S', val('priceCySales'), 'price_cy_sales'),
+                metric('NY P/S', val('priceNySales'), 'price_ny_sales'),
             ]) },
             { tab: 'returns', html: metricGroup('Returns', [
                 metric('ROA', returnRatios.roa),
@@ -659,6 +660,9 @@ document.addEventListener('DOMContentLoaded', () => {
                 metric('P/LY EPS', val('priceCurrentEps')),
                 metric('P/CY EPS', val('priceCyEps')),
                 metric('P/NY EPS', val('priceNyEps')),
+            ]) },
+            { tab: 'valuation', html: metricGroup('Gross Profit Multiple', [
+                metric('Price / Gross Profit', val('priceGrossProfit'), 'price_gross_profit'),
             ]) },
             { tab: 'leverage', html: metricGroup('Leverage', [
                 metric('Net Debt / Adj Inc', val('netDebtAdjIncome'), 'net_debt_adj_income'),
@@ -785,6 +789,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const nyDiscountedMultiple = discountedForwardMultiple(valuationRaw, nyAfterTaxAdjRaw, nyDiscount.factor);
         setMetric(data, 'ev_adj_ebit', valuationRaw && afterTaxAdjRaw ? valuationRaw / afterTaxAdjRaw : null, valuationRaw && afterTaxAdjRaw ? formatRatio(valuationRaw / afterTaxAdjRaw) : '--', 'ratio');
         setMetric(data, 'priceSales', marketCapRaw && revenueRaw ? marketCapRaw / revenueRaw : null, marketCapRaw && revenueRaw ? formatRatio(marketCapRaw / revenueRaw) : '--', 'ratio');
+        setMetric(data, 'priceCySales', marketCapRaw && cyRevenueRaw ? marketCapRaw / cyRevenueRaw : null, marketCapRaw && cyRevenueRaw ? formatRatio(marketCapRaw / cyRevenueRaw) : '--', 'ratio');
+        setMetric(data, 'priceNySales', marketCapRaw && nyRevenueRaw ? marketCapRaw / nyRevenueRaw : null, marketCapRaw && nyRevenueRaw ? formatRatio(marketCapRaw / nyRevenueRaw) : '--', 'ratio');
         setMetric(data, 'priceGrossProfit', marketCapRaw && grossProfitRaw ? marketCapRaw / grossProfitRaw : null, marketCapRaw && grossProfitRaw ? formatRatio(marketCapRaw / grossProfitRaw) : '--', 'ratio');
         if (cyDiscountedMultiple !== null) {
             setMetric(data, 'ev_cy_ebit', cyDiscountedMultiple, formatRatio(cyDiscountedMultiple), 'ratio');
@@ -2225,6 +2231,36 @@ document.addEventListener('DOMContentLoaded', () => {
                     ['Market Cap', val('marketCap')],
                     ['Metric Date', `TTM as of ${formatDateShort(payloadDate(data))}`],
                     ['TTM Revenue', val('revenue')],
+                ]),
+            },
+            price_cy_sales: {
+                title: 'CY Price / Sales',
+                numeratorLabel: 'Market Cap',
+                numerator: val('marketCap'),
+                divisorLabel: 'CY Revenue',
+                divisor: val('cy_revenue'),
+                resultLabel: 'CY P/S',
+                result: val('priceCySales'),
+                rows: formulaValue('Market Cap / CY Revenue Estimate', [
+                    ['Market Cap', val('marketCap')],
+                    ['Last Year Revenue', cyRevenueBaseDisplay],
+                    ['CY Growth', val('cy_growth')],
+                    ['CY Revenue Estimate', val('cy_revenue')],
+                ]),
+            },
+            price_ny_sales: {
+                title: 'NY Price / Sales',
+                numeratorLabel: 'Market Cap',
+                numerator: val('marketCap'),
+                divisorLabel: 'NY Revenue',
+                divisor: val('ny_revenue'),
+                resultLabel: 'NY P/S',
+                result: val('priceNySales'),
+                rows: formulaValue('Market Cap / NY Revenue Estimate', [
+                    ['Market Cap', val('marketCap')],
+                    ['CY Revenue Estimate', val('cy_revenue')],
+                    ['NY Growth', val('ny_growth')],
+                    ['NY Revenue Estimate', val('ny_revenue')],
                 ]),
             },
             price_gross_profit: {

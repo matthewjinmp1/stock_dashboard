@@ -843,6 +843,18 @@ const salesMultipleData = {
 const salesMultiples = api.applyAssumptions(salesMultipleData);
 assertAlmostEqual(api.metricEntry(salesMultiples, 'priceSales').raw, 2, 0.0001, 'price to sales should use market cap over TTM revenue');
 assertAlmostEqual(api.metricEntry(salesMultiples, 'priceGrossProfit').raw, 5, 0.0001, 'price to gross profit should use market cap over TTM gross profit');
+const forwardSales = api.applyAssumptions({
+  ...salesMultipleData,
+  metrics: {
+    ...salesMultipleData.metrics,
+    cy_revenue: { raw: 12_500_000_000, display: '12.5B', kind: 'money' },
+    ny_revenue: { raw: 16_000_000_000, display: '16B', kind: 'money' },
+  },
+});
+assertAlmostEqual(api.metricEntry(forwardSales, 'priceCySales').raw, 1.6, 0.0001, 'CY P/S should use market cap over CY revenue estimate');
+assertAlmostEqual(api.metricEntry(forwardSales, 'priceNySales').raw, 1.25, 0.0001, 'NY P/S should use market cap over NY revenue estimate');
+assert.strictEqual(api.calcDefinitions(forwardSales).price_cy_sales.divisor, '12.5B', 'CY P/S calc should show CY revenue as its denominator');
+assert.strictEqual(api.calcDefinitions(forwardSales).price_ny_sales.divisor, '16B', 'NY P/S calc should show NY revenue as its denominator');
 const priceSalesCalc = api.calcDefinitions(salesMultiples).price_sales;
 assert.strictEqual(priceSalesCalc.numerator, '20B', 'price to sales calc should show market cap as its numerator');
 assert.strictEqual(priceSalesCalc.divisor, '10B', 'price to sales calc should show TTM revenue as its denominator');
