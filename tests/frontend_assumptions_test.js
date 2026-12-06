@@ -229,6 +229,7 @@ assert(elements.get('metrics-workspace').classList.contains('hidden'), 'Info tab
 assert(elements.get('financials-workspace').classList.contains('hidden'), 'Info tab should hide statements');
 assert(!elements.get('info-workspace').classList.contains('hidden'), 'Info tab should reveal company information');
 assert.strictEqual(infoWorkspaceTab.getAttribute('aria-selected'), 'true', 'Info tab should expose its selected state');
+assert.strictEqual(localStorageStub.getItem('stock_dashboard_tab'), 'info', 'workspace tab selection should persist');
 
 api.showMetricTab('growth');
 assert.strictEqual(api.state.metricTab, 'growth', 'metric category tabs should update the active category');
@@ -448,9 +449,9 @@ api.state.quarterlyGrowthMode = 'qoq';
 api.state.statementSearch = 'rev';
 api.resetStatementDefaultsForTicker({ ticker: 'MSFT' });
 assert.strictEqual(api.state.loadedTicker, 'MSFT', 'new tickers should become the loaded statement ticker');
-assert.strictEqual(api.state.periodicity, 'annual', 'new tickers should default statements to annual');
-assert.strictEqual(api.state.statementTab, 'starred-income', 'new tickers should default statements to starred income');
-assert.strictEqual(api.state.quarterlyGrowthMode, 'yoy', 'new tickers should reset quarterly growth mode');
+assert.strictEqual(api.state.periodicity, 'quarterly', 'new tickers should keep saved statement periodicity');
+assert.strictEqual(api.state.statementTab, 'income', 'new tickers should keep saved statement tab');
+assert.strictEqual(api.state.quarterlyGrowthMode, 'qoq', 'new tickers should keep saved quarterly growth mode');
 assert.strictEqual(api.state.statementSearch, '', 'new tickers should clear statement search');
 
 api.state.periodicity = 'quarterly';

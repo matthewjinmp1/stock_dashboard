@@ -21,9 +21,10 @@ document.addEventListener('DOMContentLoaded', () => {
     const localStarredAccounts = loadJson('stock_starred_accounts', '{}');
     const storedStatementTab = localStorage.getItem('stock_statement_tab');
     const storedMetricTab = localStorage.getItem('stock_metric_tab');
+    const storedDashboardTab = localStorage.getItem('stock_dashboard_tab');
     const state = {
         activeView: 'scanner',
-        dashboardTab: 'metrics',
+        dashboardTab: ['metrics', 'financials', 'info'].includes(storedDashboardTab) ? storedDashboardTab : 'metrics',
         metricTab: METRIC_TABS.includes(storedMetricTab) ? storedMetricTab : 'valuation',
         previousScroll: 0,
         latest: null,
@@ -69,6 +70,7 @@ document.addEventListener('DOMContentLoaded', () => {
     document.querySelectorAll('[data-metric-tab]').forEach((tab) => {
         tab.addEventListener('click', () => showMetricTab(tab.dataset.metricTab));
     });
+    showDashboardTab(state.dashboardTab);
     const fetchInfoButton = $('result-fetch-info');
     if (fetchInfoButton) {
         fetchInfoButton.addEventListener('click', () => openFetchDetails());
@@ -191,6 +193,7 @@ document.addEventListener('DOMContentLoaded', () => {
     function showDashboardTab(name) {
         const next = ['metrics', 'financials', 'info'].includes(name) ? name : 'metrics';
         state.dashboardTab = next;
+        localStorage.setItem('stock_dashboard_tab', next);
         const panels = {
             metrics: $('metrics-workspace'),
             financials: $('financials-workspace'),
@@ -946,13 +949,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const nextTicker = String(data?.ticker || fallbackTicker || '').toUpperCase();
         if (!nextTicker || nextTicker === state.loadedTicker) return;
         state.loadedTicker = nextTicker;
-        state.periodicity = 'annual';
-        state.statementTab = 'starred-income';
-        state.quarterlyGrowthMode = 'yoy';
         state.statementSearch = '';
-        localStorage.setItem('stock_periodicity', state.periodicity);
-        localStorage.setItem('stock_statement_tab', state.statementTab);
-        localStorage.setItem('stock_quarterly_growth_mode', state.quarterlyGrowthMode);
     }
 
     function renderTickerResult(data, fallbackTicker) {
