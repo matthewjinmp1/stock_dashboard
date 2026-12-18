@@ -39,7 +39,7 @@ COMPANIES_DB_FILE = os.environ.get("COMPANIES_DB_FILE", "companies.db")
 LEGACY_CACHE_FILE = "cache.json"
 CACHE_TTL_SECONDS = int(os.environ.get("CACHE_TTL_SECONDS", "900"))
 ENABLE_DATAROMA_FETCHES = os.environ.get("ENABLE_DATAROMA_FETCHES", "0") == "1"
-PAYLOAD_VERSION = 44
+PAYLOAD_VERSION = 45
 YAHOO_USER_AGENT = (
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) "
     "AppleWebKit/537.36 (KHTML, like Gecko) "
@@ -51,6 +51,30 @@ NASDAQ_SESSION_LOCK = threading.Lock()
 COMPANY_LOGO_ALIASES = {
     "GOOGL": "GOOG",
 }
+
+
+def with_total_revenue(frame):
+    """Yahoo dropped "Total Revenue" from its income statements in Dec 2026 and now gives only
+    "Operating Revenue". Put the total back (operating revenue, else gross profit plus cost of
+    revenue) so every revenue-based figure keeps working."""
+    try:
+        if frame is None or frame.empty or "Total Revenue" in frame.index:
+            return frame
+        both = "Gross Profit" in frame.index and "Cost Of Revenue" in frame.index
+        derived = frame.loc["Gross Profit"] + frame.loc["Cost Of Revenue"] if both else None
+        if "Operating Revenue" in frame.index:
+            total = frame.loc["Operating Revenue"]
+            if derived is not None:
+                total = total.fillna(derived)
+        elif derived is not None:
+            total = derived
+        else:
+            return frame
+        frame = frame.copy()
+        frame.loc["Total Revenue"] = total
+        return frame
+    except Exception:
+        return frame
 
 
 @lru_cache(maxsize=4096)
@@ -1288,7 +1312,8 @@ class Handler(http.server.SimpleHTTPRequestHandler):
                 return timed("info", "Quote summary / info", lambda: info_stock.info or {})
 
             def fetch_yf_frame(key, label, attr_name):
-                return timed(key, label, lambda: getattr(shared_stock, attr_name))
+                frame = timed(key, label, lambda: getattr(shared_stock, attr_name))
+                return with_total_revenue(frame) if key.endswith("_income") else frame
 
             def fetch_fx_rate(currency):
                 if currency == "USD":

@@ -2393,3 +2393,17 @@ class StatementPageBuilderTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TotalRevenueTests(unittest.TestCase):
+    def test_total_revenue_restored_from_operating_revenue(self):
+        frame = pd.DataFrame({"2026": [100.0, 40.0, 60.0]}, index=["Operating Revenue", "Cost Of Revenue", "Gross Profit"])
+        self.assertEqual(server.with_total_revenue(frame).loc["Total Revenue", "2026"], 100.0)
+
+    def test_total_revenue_from_gross_profit_and_cost(self):
+        frame = pd.DataFrame({"2026": [40.0, 60.0]}, index=["Cost Of Revenue", "Gross Profit"])
+        self.assertEqual(server.with_total_revenue(frame).loc["Total Revenue", "2026"], 100.0)
+
+    def test_existing_total_revenue_kept(self):
+        frame = pd.DataFrame({"2026": [90.0, 100.0]}, index=["Total Revenue", "Operating Revenue"])
+        self.assertIs(server.with_total_revenue(frame), frame)
