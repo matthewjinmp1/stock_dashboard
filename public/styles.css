@@ -1829,6 +1829,7 @@ button:hover {
     gap: 0.35rem;
     margin-bottom: 0.85rem;
     overflow-x: auto;
+    overflow-y: hidden;
     border-bottom: 1px solid var(--card-border);
     scrollbar-width: thin;
 }
@@ -1854,7 +1855,7 @@ button:hover {
     content: "";
     position: absolute;
     right: 0.8rem;
-    bottom: -1px;
+    bottom: 0;
     left: 0.8rem;
     height: 2px;
     background: transparent;

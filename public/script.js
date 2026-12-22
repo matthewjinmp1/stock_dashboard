@@ -661,8 +661,10 @@ document.addEventListener('DOMContentLoaded', () => {
                 metric('P/CY EPS', val('priceCyEps')),
                 metric('P/NY EPS', val('priceNyEps')),
             ]) },
-            { tab: 'valuation', html: metricGroup('Gross Profit Multiple', [
-                metric('Price / Gross Profit', val('priceGrossProfit'), 'price_gross_profit'),
+            { tab: 'valuation', html: metricGroup('Gross Profit Multiples', [
+                metric('P/GP', val('priceGrossProfit'), 'price_gross_profit'),
+                metric('CY P/GP', val('priceCyGrossProfit'), 'price_cy_gross_profit'),
+                metric('NY P/GP', val('priceNyGrossProfit'), 'price_ny_gross_profit'),
             ]) },
             { tab: 'leverage', html: metricGroup('Leverage', [
                 metric('Net Debt / Adj Inc', val('netDebtAdjIncome'), 'net_debt_adj_income'),
@@ -792,6 +794,13 @@ document.addEventListener('DOMContentLoaded', () => {
         setMetric(data, 'priceCySales', marketCapRaw && cyRevenueRaw ? marketCapRaw / cyRevenueRaw : null, marketCapRaw && cyRevenueRaw ? formatRatio(marketCapRaw / cyRevenueRaw) : '--', 'ratio');
         setMetric(data, 'priceNySales', marketCapRaw && nyRevenueRaw ? marketCapRaw / nyRevenueRaw : null, marketCapRaw && nyRevenueRaw ? formatRatio(marketCapRaw / nyRevenueRaw) : '--', 'ratio');
         setMetric(data, 'priceGrossProfit', marketCapRaw && grossProfitRaw ? marketCapRaw / grossProfitRaw : null, marketCapRaw && grossProfitRaw ? formatRatio(marketCapRaw / grossProfitRaw) : '--', 'ratio');
+        // Yahoo has no gross profit estimates: the revenue estimates at today's (TTM) gross margin.
+        const cyGrossProfitRaw = revenueRaw ? cyRevenueRaw * (grossProfitRaw / revenueRaw) : 0;
+        const nyGrossProfitRaw = revenueRaw ? nyRevenueRaw * (grossProfitRaw / revenueRaw) : 0;
+        setMetric(data, 'cyGrossProfit', cyGrossProfitRaw || null, cyGrossProfitRaw ? formatMoneyFront(cyGrossProfitRaw) : '--', 'money');
+        setMetric(data, 'nyGrossProfit', nyGrossProfitRaw || null, nyGrossProfitRaw ? formatMoneyFront(nyGrossProfitRaw) : '--', 'money');
+        setMetric(data, 'priceCyGrossProfit', marketCapRaw && cyGrossProfitRaw ? marketCapRaw / cyGrossProfitRaw : null, marketCapRaw && cyGrossProfitRaw ? formatRatio(marketCapRaw / cyGrossProfitRaw) : '--', 'ratio');
+        setMetric(data, 'priceNyGrossProfit', marketCapRaw && nyGrossProfitRaw ? marketCapRaw / nyGrossProfitRaw : null, marketCapRaw && nyGrossProfitRaw ? formatRatio(marketCapRaw / nyGrossProfitRaw) : '--', 'ratio');
         if (cyDiscountedMultiple !== null) {
             setMetric(data, 'ev_cy_ebit', cyDiscountedMultiple, formatRatio(cyDiscountedMultiple), 'ratio');
         }
@@ -2184,6 +2193,8 @@ document.addEventListener('DOMContentLoaded', () => {
         const nyAdjustedNetIncomeLabel = 'NY Adjusted Net Income';
         const grossProfitRaw = statementGrossProfitRaw(data);
         const grossProfitDisplay = grossProfitRaw ? formatMoneyFront(grossProfitRaw) : '--';
+        const ttmRevenueRaw = parseMoney(raw('revenue')) || statementRevenueRaw(data);
+        const grossMarginDisplay = grossProfitRaw && ttmRevenueRaw ? formatPercentDecimal(grossProfitRaw / ttmRevenueRaw) : '--';
         return {
             growth_revenue: {
                 title: 'Revenue Growth',
@@ -2275,6 +2286,40 @@ document.addEventListener('DOMContentLoaded', () => {
                     ['Market Cap', val('marketCap')],
                     ['Metric Date', `TTM as of ${formatDateShort(payloadDate(data))}`],
                     ['TTM Gross Profit', grossProfitDisplay],
+                ]),
+            },
+            price_cy_gross_profit: {
+                title: 'CY Price / Gross Profit',
+                numeratorLabel: 'Market Cap',
+                numerator: val('marketCap'),
+                divisorLabel: 'CY Gross Profit',
+                divisor: val('cyGrossProfit'),
+                resultLabel: 'CY P/GP',
+                result: val('priceCyGrossProfit'),
+                rows: formulaValue('Market Cap / (CY Revenue Estimate x TTM Gross Margin)', [
+                    ['Market Cap', val('marketCap')],
+                    ['Last Year Revenue', cyRevenueBaseDisplay],
+                    ['CY Growth', val('cy_growth')],
+                    ['CY Revenue Estimate', val('cy_revenue')],
+                    ['TTM Gross Margin', grossMarginDisplay],
+                    ['CY Gross Profit', val('cyGrossProfit')],
+                ]),
+            },
+            price_ny_gross_profit: {
+                title: 'NY Price / Gross Profit',
+                numeratorLabel: 'Market Cap',
+                numerator: val('marketCap'),
+                divisorLabel: 'NY Gross Profit',
+                divisor: val('nyGrossProfit'),
+                resultLabel: 'NY P/GP',
+                result: val('priceNyGrossProfit'),
+                rows: formulaValue('Market Cap / (NY Revenue Estimate x TTM Gross Margin)', [
+                    ['Market Cap', val('marketCap')],
+                    ['CY Revenue Estimate', val('cy_revenue')],
+                    ['NY Growth', val('ny_growth')],
+                    ['NY Revenue Estimate', val('ny_revenue')],
+                    ['TTM Gross Margin', grossMarginDisplay],
+                    ['NY Gross Profit', val('nyGrossProfit')],
                 ]),
             },
             ev_cy: {

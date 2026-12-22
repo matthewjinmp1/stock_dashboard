@@ -855,6 +855,11 @@ assertAlmostEqual(api.metricEntry(forwardSales, 'priceCySales').raw, 1.6, 0.0001
 assertAlmostEqual(api.metricEntry(forwardSales, 'priceNySales').raw, 1.25, 0.0001, 'NY P/S should use market cap over NY revenue estimate');
 assert.strictEqual(api.calcDefinitions(forwardSales).price_cy_sales.divisor, '12.5B', 'CY P/S calc should show CY revenue as its denominator');
 assert.strictEqual(api.calcDefinitions(forwardSales).price_ny_sales.divisor, '16B', 'NY P/S calc should show NY revenue as its denominator');
+assertAlmostEqual(api.metricEntry(forwardSales, 'priceCyGrossProfit').raw, 4, 0.0001, 'CY P/GP should use CY revenue at the TTM gross margin');
+assertAlmostEqual(api.metricEntry(forwardSales, 'priceNyGrossProfit').raw, 3.125, 0.0001, 'NY P/GP should use NY revenue at the TTM gross margin');
+const nyGrossProfitCalc = api.calcDefinitions(forwardSales).price_ny_gross_profit;
+assert.strictEqual(nyGrossProfitCalc.divisor, '6.4B', 'NY P/GP calc should show NY gross profit as its denominator');
+assert(nyGrossProfitCalc.rows.some(([label, value]) => label === 'TTM Gross Margin' && value.startsWith('40')), 'NY P/GP calc should show the gross margin used');
 const priceSalesCalc = api.calcDefinitions(salesMultiples).price_sales;
 assert.strictEqual(priceSalesCalc.numerator, '20B', 'price to sales calc should show market cap as its numerator');
 assert.strictEqual(priceSalesCalc.divisor, '10B', 'price to sales calc should show TTM revenue as its denominator');
