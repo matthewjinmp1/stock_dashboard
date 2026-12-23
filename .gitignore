@@ -1,14 +1,16 @@
 .DS_Store
-.pycache/
 __pycache__/
+.pycache/
+.pytest_cache/
+.coverage
 *.pyc
 *.log
 .claude/
-cache.json
-cache.db
-preferences.json
-company_descriptions.db
-test.log
-server.log
 .env
+
+# Saved data and settings
+cache.db*
+cache.json
+preferences.json
 ui_prefs.json
+company_descriptions.db
