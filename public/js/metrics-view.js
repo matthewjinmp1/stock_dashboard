@@ -1,5 +1,5 @@
 // The Metrics page: tables of multiples, growth, margins and returns, and short lists of the rest.
-import { esc, isNumber, money, parseDate, percent, percent1, short, signed } from "./format.js";
+import { byKind, esc, isNumber, money, parseDate, percent, percent1, short, signed } from "./format.js";
 import { SHARES, history, isLatest, ratiosFor } from "./statements.js";
 import { ASSUMPTIONS, applyAssumptions, parsePercentInput } from "./valuation.js";
 import { explain } from "./calc.js";
@@ -39,8 +39,11 @@ function list(title, rows) {
 
 const NONE = '<span class="none">--</span>';
 const rate = value => (isNumber(value) ? `<span class="${value < 0 ? "neg" : ""}">${percent1(value)}</span>` : NONE);
-const change = (cell, kind) => (!cell ? NONE
-  : `${kind === "shares" ? percent1(cell.rate) : rate(cell.rate)}<small>${signed(cell.change, kind === "per_share" ? short : money)}</small>`);
+
+/** A Growth cell: the amount itself, with its growth rate under it. */
+const amount = (value, kind, growth = "") => (!isNumber(value) ? NONE
+  : `${byKind(value, kind)}${growth && `<span class="moved">${growth}</span>`}`);
+const past = (value, cell, kind) => amount(value, kind, cell ? (kind === "shares" ? percent1(cell.rate) : rate(cell.rate)) : "");
 
 /** A tiny line of how a row has moved, for the last column. */
 function trend(values) {
@@ -72,16 +75,14 @@ const sections = {
     const periods = lines[0].periods;
     const used = periods.map((period, index) => index).filter(index => lines.some(line => line.values[index]));
     const ahead = {
-      Revenue: [["cy_growth", "cy_revenue", "lastYearRevenue"], ["ny_growth", "ny_revenue", "cy_revenue"]].map(([name, to, from]) =>
-        `${figure(name, percent1(metrics[name]?.raw))}<small>${metrics[to].raw && metrics[from].raw ? signed(metrics[to].raw - metrics[from].raw, money) : ""}</small>`),
+      Revenue: [["cy_growth", "cy_revenue"], ["ny_growth", "ny_revenue"]].map(([name, to]) =>
+        amount(metrics[to].raw, "money", `<span class="${metrics[name]?.raw < 0 ? "neg" : ""}">${figure(name, percent1(metrics[name]?.raw))}</span>`)),
     };
-    const rows = lines.map(({ label, kind, values }) =>
-      [label, [...used.map(index => change(values[index], kind)), ...(ahead[label] || [NONE, NONE])]]);
-    const eps = [["currentYearEpsGrowth", "currentYearEps", "yearAgoEps"], ["nextYearEpsGrowth", "nextYearEps", "currentYearEps"]];
-    rows.splice(4, 0, ["EPS, analysts", [...used.map(() => NONE), ...eps.map(([name, to, from]) => {
-      const [now, before] = [metrics[to].raw, metrics[from].raw];
-      return `${rate(metrics[name].raw)}<small>${isNumber(now) && isNumber(before) ? signed(now - before, short) : ""}</small>`;
-    })]]);
+    const rows = lines.map(({ label, kind, raw, values }) =>
+      [label, [...used.map(index => past(raw[index], values[index], kind)), ...(ahead[label] || [NONE, NONE])]]);
+    const eps = [["currentYearEpsGrowth", "currentYearEps"], ["nextYearEpsGrowth", "nextYearEps"]]
+      .map(([name, to]) => amount(metrics[to].raw, "per_share", rate(metrics[name].raw)));
+    rows.splice(4, 0, ["EPS, analysts", [...used.map(() => NONE), ...eps]]);
     return table("Growth", [...used.map(index => yearHeading(periods[index])), ["CY", "Current fiscal year, estimate"], ["NY", "Next fiscal year, estimate"]], rows, "a year");
   },
 

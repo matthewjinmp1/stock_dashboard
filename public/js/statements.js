@@ -159,12 +159,12 @@ export function csvText(sections) {
   ].map(line => line.map(quote).join(",")).join("\r\n")).join("\r\n\r\n");
 }
 
-/** Rows for the Metrics tables: yearly columns then TTM, with a line's growth or its margin. */
+/** Rows for the Metrics tables: yearly columns then TTM, with a line's amounts (raw) and its growth or margin. */
 export function history(data, labels, measure) {
   const income = statementFor(data, "income", "annual");
   const row = findRow(income, labels);
   const values = !row ? income.periods.map(() => null)
     : measure === "growth" ? growth(row.raw, income.periods, { latest: latestQuarter(data) })
     : margins(data, "income", row, income.periods, "annual");
-  return { kind: row?.kind, periods: income.periods, values };
+  return { kind: row?.kind, periods: income.periods, raw: row?.raw || income.periods.map(() => null), values };
 }
