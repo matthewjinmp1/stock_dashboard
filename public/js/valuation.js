@@ -70,6 +70,10 @@ export function applyAssumptions(data, edits = {}) {
   set("ny_adj_inc", nyAdjusted || null, "money");
   set("cyAfterTaxAdjIncome", cyAdjusted * keep || null, "money");
   set("nyAfterTaxAdjIncome", nyAdjusted * keep || null, "money");
+  // Per share on the same share count as the TTM's adjusted EPS
+  const shares = over(valueAt(income, ["Adjusted Net Income"], "TTM"), valueAt(income, ["Adjusted EPS"], "TTM")) || raw("shares");
+  set("cyAdjustedEps", over(cyAdjusted * keep, shares), "per_share");
+  set("nyAdjustedEps", over(nyAdjusted * keep, shares), "per_share");
   set("adjEbitGrossPpe", over(adjusted * keep, raw("grossPpe")), "percent");
   set("roc", over(adjusted * keep, raw("netWorkingCapital") + raw("netFixedAssets")), "percent");
   set("capexAdjIncome", adjusted ? raw("investmentCapex") / adjusted : null, "percent");

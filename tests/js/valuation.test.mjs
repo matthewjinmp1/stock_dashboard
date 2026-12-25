@@ -58,3 +58,11 @@ test("the working ends in the number shown", () => {
   }
   assert.ok(!explain(data, metrics, "beta"));
 });
+
+test("adjusted EPS ahead is the revenue estimate at today's margin and share count", () => {
+  const metrics = applyAssumptions(company());
+  const shares = 33e9 / 3.3; // the TTM's adjusted net income and EPS
+  near(metrics.cyAdjustedEps.raw, metrics.cyAfterTaxAdjIncome.raw / shares);
+  near(metrics.nyAdjustedEps.raw, metrics.nyAfterTaxAdjIncome.raw / shares);
+  near(applyAssumptions(company(), { margin: 0.6 }).cyAdjustedEps.raw, metrics.cyAdjustedEps.raw * 2);
+});

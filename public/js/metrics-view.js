@@ -77,13 +77,18 @@ const sections = {
     const ahead = {
       Revenue: [["cy_growth", "cy_revenue"], ["ny_growth", "ny_revenue"]].map(([name, to]) =>
         amount(metrics[to].raw, "money", `<span class="${metrics[name]?.raw < 0 ? "neg" : ""}">${figure(name, percent1(metrics[name]?.raw))}</span>`)),
+      // No estimates for these: the revenue estimates at the trailing margin
+      "Gross profit": ["cyGrossProfit", "nyGrossProfit"].map(name => amount(metrics[name].raw, "money")),
+      "Adj operating income": ["cy_adj_inc", "ny_adj_inc"].map(name => amount(metrics[name].raw, "money")),
+      "Adjusted EPS": ["cyAdjustedEps", "nyAdjustedEps"].map(name => amount(metrics[name].raw, "per_share")),
     };
     const rows = lines.map(({ label, kind, raw, values }) =>
       [label, [...used.map(index => past(raw[index], values[index], kind)), ...(ahead[label] || [NONE, NONE])]]);
     const eps = [["currentYearEpsGrowth", "currentYearEps"], ["nextYearEpsGrowth", "nextYearEps"]]
       .map(([name, to]) => amount(metrics[to].raw, "per_share", rate(metrics[name].raw)));
     rows.splice(4, 0, ["EPS, analysts", [...used.map(() => NONE), ...eps]]);
-    return table("Growth", [...used.map(index => yearHeading(periods[index])), ["CY", "Current fiscal year, estimate"], ["NY", "Next fiscal year, estimate"]], rows, "a year");
+    const hint = year => `${year} fiscal year: analysts' revenue and EPS; the other lines are that revenue at the trailing margin`;
+    return table("Growth", [...used.map(index => yearHeading(periods[index])), ["CY", hint("Current")], ["NY", hint("Next")]], rows, "a year");
   },
 
   margins() {
