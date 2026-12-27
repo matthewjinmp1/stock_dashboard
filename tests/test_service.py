@@ -136,11 +136,12 @@ class GetStockTests(IsolatedTestCase):
 
 
 class FakeTicker:
-    """yfinance.Ticker with the sample stock behind it."""
+    """stockdata.Ticker with the sample stock behind it."""
     fails = ()
     data = None
+    reused = 0
 
-    def __init__(self, symbol):
+    def __init__(self, symbol, since=None):
         self.symbol = symbol
 
     def __getattr__(self, name):
@@ -160,7 +161,7 @@ class FakeTicker:
 class FetchTests(unittest.TestCase):
     def fetch(self, ticker="ACME", fails=(), **info):
         fake = type("Fake", (FakeTicker,), {"fails": fails, "data": fake_stock(**info)})
-        with mock.patch.object(yahoo, "yfinance", types.SimpleNamespace(Ticker=fake)), \
+        with mock.patch.object(yahoo, "stockdata", types.SimpleNamespace(Ticker=fake)), \
              mock.patch.object(quotes, "nasdaq_quote", return_value=None), mock.patch("builtins.print"):
             return yahoo.fetch(ticker)
 
@@ -169,6 +170,10 @@ class FetchTests(unittest.TestCase):
         self.assertEqual(data.requests, 13)
         self.assertEqual(len(data.timing["stages"]), 13)
         self.assertTrue(all(frame is not None for frame in data.frames.values()))
+
+    def test_parts_from_the_shared_store_are_not_counted_as_requests(self):
+        with mock.patch.object(FakeTicker, "reused", 4):
+            self.assertEqual(self.fetch().requests, 13 - 8)  # the stock's and its profile's
 
     def test_foreign_accounts_add_an_exchange_rate(self):
         data = self.fetch(financialCurrency="CNY", currency="USD")

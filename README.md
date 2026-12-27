@@ -19,7 +19,8 @@ Choices, stars and assumptions are saved on the server, so they follow you betwe
 
 - Yahoo Finance (through `yfinance`) for everything except the bid and ask, which come from Nasdaq.
 - About 13 requests per stock, only when it is opened for the first time that day or when Refresh is
-  pressed (at most once a minute). Everything else, including search, uses saved data.
+  pressed (at most once a minute). Statements and estimates another app already fetched today come from the
+  Stock Data app's shared store (`../stock_data`, which must stay put). Everything else, including search, uses saved data.
 - Company names and logo addresses come from `companies.db`. Logo pictures load from CompaniesMarketCap.
 - Superinvestor and insider figures from Dataroma are off; start with `ENABLE_DATAROMA_FETCHES=1` to include them.
 

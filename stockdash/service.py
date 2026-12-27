@@ -83,7 +83,7 @@ def get_stock(ticker, refresh=False):
         if is_reusable(saved) and (not refresh or age_seconds(saved) < config.REFRESH_COOLDOWN_SECONDS):
             return _saved_copy(saved)
         try:
-            data = yahoo.fetch(ticker)
+            data = yahoo.fetch(ticker, refresh=True) if refresh else yahoo.fetch(ticker)
         except yahoo.YahooError as error:
             if saved and saved.get("payloadVersion") == config.PAYLOAD_VERSION:
                 return _saved_copy(saved, error)

@@ -1,21 +1,26 @@
-"""Everything asked of Yahoo Finance for one stock (through yfinance), with timings."""
+"""Everything asked of Yahoo Finance for one stock, with timings. It goes through the Stock Data app's
+shared store (../stock_data), so a statement another app fetched today isn't asked for again."""
+import sys
 import time
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import dataclass, field
 
 import pandas as pd
 
-from . import quotes
+from . import config, quotes
 from .statements import restore_dropped_lines
 
+sys.path.append(str(config.ROOT.parent / "stock_data"))
 try:
-    import yfinance
+    import stockdata
 except ImportError:
-    yfinance = None
+    stockdata = None
 
 WORKERS = 7
+# Statements and estimates are good for the day; the price is not. A profile this old is fine.
+PROFILE_SECONDS = 15 * 60
 
-# What to read from yfinance: name here, name there, name on the page.
+# What to read from the store: name here, name there, name on the page.
 FRAMES = [
     ("annual_income", "financials", "Annual income statement"),
     ("ttm_income", "ttm_income_stmt", "Trailing income statement"),
@@ -121,21 +126,26 @@ class _Timer:
         }
 
 
-def fetch(ticker):
-    """Ask Yahoo for one stock: about a dozen requests, seven at a time."""
-    if yfinance is None:
-        raise YahooError("The yfinance package is not installed.")
+def fetch(ticker, refresh=False):
+    """Ask Yahoo for one stock: about a dozen requests, seven at a time, less what the shared store
+    already has from today. `refresh` asks for all of it again."""
+    if stockdata is None:
+        raise YahooError("The Stock Data app's folder is missing.")
     timer = _Timer()
     # One shared Ticker reuses the same session and cookies; a dozen fresh handshakes at once
     # make Yahoo throttle and return blanks. The profile has its own so it is never held up.
-    stock = yfinance.Ticker(ticker)
+    now = time.time()
+    stock = stockdata.Ticker(ticker, now if refresh else None)
+    price_stock = stockdata.Ticker(ticker, now if refresh else now - PROFILE_SECONDS)
+    rate_stocks = []
 
     def fx_rate(currency):
-        return float(yfinance.Ticker(f"{currency}USD=X").fast_info.last_price)
+        rate_stocks.append(stockdata.Ticker(f"{currency}USD=X"))
+        return float(rate_stocks[-1].fast_info.last_price)
 
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         quote = pool.submit(timer.run, "Nasdaq bid and ask", lambda: quotes.nasdaq_quote(ticker))
-        profile = pool.submit(timer.run, "Price and profile", lambda: yfinance.Ticker(ticker).info)
+        profile = pool.submit(timer.run, "Price and profile", lambda: price_stock.info)
         reading = {
             name: pool.submit(timer.run, label, lambda attribute=attribute: getattr(stock, attribute))
             for name, attribute, label in FRAMES + ESTIMATES
@@ -170,7 +180,7 @@ def fetch(ticker):
             if not rate:
                 raise YahooError(f"Yahoo did not give a {currency} exchange rate, so {ticker} can't be shown in dollars.")
             data.fx_rates[currency] = rate
-        data.requests = requests + len(rates)
+        data.requests = requests + len(rates) - sum(asked.reused for asked in (stock, price_stock, *rate_stocks))
     data.timing = timer.summary()
     return data
 
