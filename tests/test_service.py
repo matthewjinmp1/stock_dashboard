@@ -1,5 +1,6 @@
 """Fetching, saving and serving, with Yahoo and Nasdaq replaced by stand-ins. No web requests."""
 import json
+import os
 import sqlite3
 import tempfile
 import threading
@@ -37,11 +38,16 @@ class IsolatedTestCase(unittest.TestCase):
             ])
         self.forget_companies()
         self.addCleanup(self.forget_companies)
+        numbers = {"ANT": {"name": "Anthropic, PBC"}}
+        store = types.SimpleNamespace(quotes=lambda symbols, columns: {s: numbers[s] for s in symbols if s in numbers})
+        patch = mock.patch.object(yahoo, "stockdata", store)
+        patch.start()
+        self.addCleanup(patch.stop)
 
     @staticmethod
     def forget_companies():
         companies._all_companies.cache_clear()
-        companies.logo_url.cache_clear()
+        companies._logo_url.cache_clear()
 
 
 def fake_stock(ticker="ACME", **info):
@@ -259,6 +265,20 @@ class CompanyTests(IsolatedTestCase):
     def test_named_keeps_order_and_unknown_tickers(self):
         self.assertEqual([(c["ticker"], c["name"]) for c in companies.named(["ZZZ", "GOOGL"])],
                          [("ZZZ", ""), ("GOOGL", "Alphabet (Google)")])
+
+    def test_exact_ticker_missing_from_the_list_comes_first(self):
+        with sqlite3.connect(self.folder / "companies.db") as connection:
+            connection.execute("INSERT INTO companies VALUES ('ANTO.L', 6, 'Antofagasta', '')")
+        self.assertEqual([(c["ticker"], c["name"]) for c in companies.search("ant")],
+                         [("ANT", "Anthropic, PBC"), ("ANTO.L", "Antofagasta")])
+        self.assertEqual(companies.named(["ANT"])[0]["name"], "Anthropic, PBC")
+
+    def test_refreshed_list_is_read_without_a_restart(self):
+        self.assertEqual(companies.search("newco"), [])
+        with sqlite3.connect(self.folder / "companies.db") as connection:
+            connection.execute("INSERT INTO companies VALUES ('NEW', 6, 'Newco', '')")
+        os.utime(self.folder / "companies.db", (1, 1))
+        self.assertEqual(companies.search("newco")[0]["ticker"], "NEW")
 
     def test_missing_list(self):
         self.forget_companies()

@@ -21,7 +21,7 @@ Choices, stars and assumptions are saved on the server, so they follow you betwe
 - About 13 requests per stock, only when it is opened for the first time that day or when Refresh is
   pressed (at most once a minute). Statements and estimates another app already fetched today come from the
   Stock Data app's shared store (`../stock_data`, which must stay put). Everything else, including search, uses saved data.
-- Company names and logo addresses come from `companies.db`. Logo pictures load from CompaniesMarketCap.
+- Company names and logo addresses come from the AI Stock Scorer's company list (`../ai_stock_scorer/companies.db`, refreshed every weekday), and tickers it lacks from the Stock Data app. `companies.db` here is an old copy, used only if that list is missing. Logo pictures load from CompaniesMarketCap.
 - Superinvestor and insider figures from Dataroma are off; start with `ENABLE_DATAROMA_FETCHES=1` to include them.
 
 Good to know:

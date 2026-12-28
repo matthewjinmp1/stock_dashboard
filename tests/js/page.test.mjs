@@ -58,6 +58,7 @@ test("what Enter opens", () => {
   assert.equal(pickTicker("aple", found), "APLE");
   assert.equal(pickTicker("googl", [{ ticker: "GOOG", name: "Alphabet" }]), "GOOGL");
   assert.equal(pickTicker("ntdoy", []), "NTDOY");
+  assert.equal(pickTicker("ant", [{ ticker: "ANT", name: "Anthropic" }, { ticker: "ANTO.L", name: "Antofagasta" }]), "ANT");
 });
 
 const catalog = catalogFor({ marketCap: { raw: 500, display: "500" }, revenue: { raw: 100, display: "100" }, margin: { raw: 0.25, display: "25%" }, beta: { raw: null, display: "--" } });

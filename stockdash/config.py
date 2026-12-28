@@ -8,7 +8,9 @@ PUBLIC_DIR = ROOT / "public"
 HOST = "127.0.0.1"
 PORT = int(os.environ.get("PORT", "3000"))
 CACHE_DB = Path(os.environ.get("CACHE_DB_FILE", ROOT / "cache.db"))
-COMPANIES_DB = Path(os.environ.get("COMPANIES_DB_FILE", ROOT / "companies.db"))
+# The AI Stock Scorer refreshes its company list every weekday; the copy here (August 2026) is the fallback.
+_SCORER_LIST = ROOT.parent / "ai_stock_scorer" / "companies.db"
+COMPANIES_DB = Path(os.environ.get("COMPANIES_DB_FILE", _SCORER_LIST if _SCORER_LIST.exists() else ROOT / "companies.db"))
 UI_PREFS = Path(os.environ.get("UI_PREFS_FILE", ROOT / "ui_prefs.json"))
 
 # Dataroma's superinvestor card is off unless asked for: it is one more site to contact per stock.
